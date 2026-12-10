@@ -206,12 +206,6 @@ details p { margin: 10px 0 0; color: var(--muted); }
 .icon-btn:hover { background: rgba(255,255,255,.18); transform: translateY(-1px); }
 .music-panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(280px, calc(100vw - 32px)); padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: rgba(18, 14, 40, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 18px 40px rgba(0,0,0,.45); z-index: 20; text-align: left; }
 .mp-title { margin: 0 0 10px; font-weight: 600; }
-.tune-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
-.tune { position: relative; }
-.tune input { position: absolute; opacity: 0; pointer-events: none; }
-.tune span { display: block; text-align: center; padding: 9px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); font-size: .8rem; cursor: pointer; transition: background .2s, border-color .2s; }
-.tune input:checked + span { background: linear-gradient(135deg, var(--b1), var(--b2)); border-color: transparent; font-weight: 600; }
-.tune input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
 .vol-row { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
 .vol-row output { color: #fff; font-variant-numeric: tabular-nums; }
 #vol { width: 100%; height: 28px; accent-color: var(--a1); cursor: pointer; margin: 0 0 12px; }

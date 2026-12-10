@@ -7,7 +7,7 @@ A free, personalised birthday wish maker. Type a name, add a message and pick a 
 - **Personal wish page:** name, optional sender, optional age ("Turning 25 today"), optional message and six colour themes
 - **Surprise experience:** a gift box that opens, animated headline, floating balloons, twinkling stars and confetti
 - **Cake with real candles:** one candle per year (up to 10), or number candles such as 2 and 5 for bigger ages. Blow them out with a tap, or **blow into the microphone** and watch the flames lean
-- **Music:** three tunes (Classic, Music box, Celebration) with a volume slider and mute
+- **Music:** a soft music-box version of Happy Birthday with a volume slider and mute
 - **Live preview** of the wish while you type
 - **Easy sharing:** copy the link, send it on WhatsApp or use the phone's share sheet, and preview it first
 - **Private by design:** nothing is stored. Everything lives inside the share link. The microphone only measures your breath on your device: nothing is recorded or sent

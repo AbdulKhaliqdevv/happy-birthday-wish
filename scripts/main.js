@@ -105,9 +105,8 @@ function makeBalloons(n = 14) {
   }
 }
 
-/* ---------------- Music (three public-domain tunes, synthesised, no audio file) ---------------- */
+/* ---------------- Music (Happy Birthday as a music box, synthesised, no audio file) ---------------- */
 const NOTES = {
-  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
   G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99,
 };
 const HAPPY_BIRTHDAY = [
@@ -116,23 +115,12 @@ const HAPPY_BIRTHDAY = [
   ["G4", 0.75], ["G4", 0.25], ["G5", 1], ["E5", 1], ["C5", 1], ["B4", 1], ["A4", 2],
   ["F5", 0.75], ["F5", 0.25], ["E5", 1], ["C5", 1], ["D5", 1], ["C5", 2],
 ];
-const ODE_TO_JOY = [
-  ["E4", 1], ["E4", 1], ["F4", 1], ["G4", 1], ["G4", 1], ["F4", 1], ["E4", 1], ["D4", 1],
-  ["C4", 1], ["C4", 1], ["D4", 1], ["E4", 1], ["E4", 1.5], ["D4", 0.5], ["D4", 2],
-  ["E4", 1], ["E4", 1], ["F4", 1], ["G4", 1], ["G4", 1], ["F4", 1], ["E4", 1], ["D4", 1],
-  ["C4", 1], ["C4", 1], ["D4", 1], ["E4", 1], ["D4", 1.5], ["C4", 0.5], ["C4", 2],
-];
-// wave: oscillator shape, beat: seconds per beat, mul: pitch multiplier, ring: how long a note rings, bass: soft octave below
-const TUNES = {
-  classic: { label: "Classic", notes: HAPPY_BIRTHDAY, wave: "triangle", beat: 0.5, mul: 1, ring: 1, bass: true },
-  box: { label: "Music box", notes: HAPPY_BIRTHDAY, wave: "sine", beat: 0.62, mul: 2, ring: 2.2, bass: false },
-  joy: { label: "Celebration", notes: ODE_TO_JOY, wave: "triangle", beat: 0.4, mul: 1, ring: 1, bass: true },
-};
+// wave: oscillator shape, beat: seconds per beat, mul: pitch multiplier, ring: how long a note rings
+const TUNE = { notes: HAPPY_BIRTHDAY, wave: "sine", beat: 0.62, mul: 2, ring: 2.2 };
 let audio = null;
 let master = null;
 let session = null; // gain node of the tune that is playing now, so it can be cut when another one starts
 let muted = false;
-let tuneKey = "classic";
 let volume = 70; // slider value, 0 to 100
 const volGain = () => (muted ? 0 : (volume / 100) * 0.5);
 const musicBtn = $("#music-btn");
@@ -156,15 +144,12 @@ function playTune() {
   }
   master.gain.value = volGain();
   stopTune();
-  const tune = TUNES[tuneKey];
+  const tune = TUNE;
   session = audio.createGain();
   session.connect(master);
-  document.body.dataset.tune = tuneKey;
   let t = audio.currentTime + 0.1;
   for (const [n, d] of tune.notes) {
-    const voices = [[tune.wave, NOTES[n] * tune.mul, 0.9]];
-    if (tune.bass) voices.push(["sine", (NOTES[n] * tune.mul) / 2, 0.45]);
-    voices.forEach(([type, freq, vol]) => {
+    [[tune.wave, NOTES[n] * tune.mul, 0.9]].forEach(([type, freq, vol]) => {
       const o = audio.createOscillator();
       const g = audio.createGain();
       o.type = type;
@@ -199,7 +184,7 @@ musicBtn.addEventListener("click", () => setMuted(!muted));
   const toggle = (open) => {
     panel.hidden = !open;
     btn.setAttribute("aria-expanded", String(open));
-    if (open) $('input[name="tune"]:checked', panel).focus();
+    if (open) slider.focus();
   };
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -214,13 +199,6 @@ musicBtn.addEventListener("click", () => setMuted(!muted));
       btn.focus();
     }
   });
-  $$('input[name="tune"]', panel).forEach((r) =>
-    r.addEventListener("change", () => {
-      tuneKey = r.value;
-      if (muted) setMuted(false);
-      playTune();
-    })
-  );
   slider.addEventListener("input", () => {
     volume = Number(slider.value);
     out.textContent = volume + "%";
@@ -381,7 +359,7 @@ function startWishMode(p) {
     micBtn.setAttribute("aria-pressed", "true");
     micBtn.lastChild.textContent = " Stop listening";
     meter.hidden = false;
-    hint.textContent = "Listening... take a breath and blow into your microphone.";
+    hint.textContent = "Listening... hold your phone close and blow on the mic, like blowing out a real candle.";
     let baseline = 0;
     let blowTime = 0;
     let last = performance.now();
