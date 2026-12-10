@@ -105,18 +105,45 @@ function makeBalloons(n = 14) {
   }
 }
 
-/* ---------------- Music (Happy Birthday, synthesised, no audio file) ---------------- */
-const NOTES = { G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
-const TUNE = [
+/* ---------------- Music (three public-domain tunes, synthesised, no audio file) ---------------- */
+const NOTES = {
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99,
+};
+const HAPPY_BIRTHDAY = [
   ["G4", 0.75], ["G4", 0.25], ["A4", 1], ["G4", 1], ["C5", 1], ["B4", 2],
   ["G4", 0.75], ["G4", 0.25], ["A4", 1], ["G4", 1], ["D5", 1], ["C5", 2],
   ["G4", 0.75], ["G4", 0.25], ["G5", 1], ["E5", 1], ["C5", 1], ["B4", 1], ["A4", 2],
   ["F5", 0.75], ["F5", 0.25], ["E5", 1], ["C5", 1], ["D5", 1], ["C5", 2],
 ];
+const ODE_TO_JOY = [
+  ["E4", 1], ["E4", 1], ["F4", 1], ["G4", 1], ["G4", 1], ["F4", 1], ["E4", 1], ["D4", 1],
+  ["C4", 1], ["C4", 1], ["D4", 1], ["E4", 1], ["E4", 1.5], ["D4", 0.5], ["D4", 2],
+  ["E4", 1], ["E4", 1], ["F4", 1], ["G4", 1], ["G4", 1], ["F4", 1], ["E4", 1], ["D4", 1],
+  ["C4", 1], ["C4", 1], ["D4", 1], ["E4", 1], ["D4", 1.5], ["C4", 0.5], ["C4", 2],
+];
+// wave: oscillator shape, beat: seconds per beat, mul: pitch multiplier, ring: how long a note rings, bass: soft octave below
+const TUNES = {
+  classic: { label: "Classic", notes: HAPPY_BIRTHDAY, wave: "triangle", beat: 0.5, mul: 1, ring: 1, bass: true },
+  box: { label: "Music box", notes: HAPPY_BIRTHDAY, wave: "sine", beat: 0.62, mul: 2, ring: 2.2, bass: false },
+  joy: { label: "Celebration", notes: ODE_TO_JOY, wave: "triangle", beat: 0.4, mul: 1, ring: 1, bass: true },
+};
 let audio = null;
 let master = null;
+let session = null; // gain node of the tune that is playing now, so it can be cut when another one starts
 let muted = false;
+let tuneKey = "classic";
+let volume = 70; // slider value, 0 to 100
+const volGain = () => (muted ? 0 : (volume / 100) * 0.5);
 const musicBtn = $("#music-btn");
+
+function stopTune() {
+  if (!session) return;
+  session.gain.setTargetAtTime(0, audio.currentTime, 0.03);
+  const old = session;
+  setTimeout(() => old.disconnect(), 300);
+  session = null;
+}
 
 function playTune() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -127,33 +154,81 @@ function playTune() {
     master = audio.createGain();
     master.connect(audio.destination);
   }
-  master.gain.value = muted ? 0 : 0.35;
-  const beat = 0.5;
+  master.gain.value = volGain();
+  stopTune();
+  const tune = TUNES[tuneKey];
+  session = audio.createGain();
+  session.connect(master);
+  document.body.dataset.tune = tuneKey;
   let t = audio.currentTime + 0.1;
-  for (const [n, d] of TUNE) {
-    // two voices: the tune (triangle) plus a soft octave below (sine) for a fuller sound
-    [["triangle", NOTES[n], 0.9], ["sine", NOTES[n] / 2, 0.45]].forEach(([type, freq, vol]) => {
+  for (const [n, d] of tune.notes) {
+    const voices = [[tune.wave, NOTES[n] * tune.mul, 0.9]];
+    if (tune.bass) voices.push(["sine", (NOTES[n] * tune.mul) / 2, 0.45]);
+    voices.forEach(([type, freq, vol]) => {
       const o = audio.createOscillator();
       const g = audio.createGain();
       o.type = type;
       o.frequency.value = freq;
+      const len = d * tune.beat * tune.ring;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d * beat);
-      o.connect(g).connect(master);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g).connect(session);
       o.start(t);
-      o.stop(t + d * beat + 0.05);
+      o.stop(t + len + 0.05);
     });
-    t += d * beat;
+    t += d * tune.beat;
   }
 }
-musicBtn.addEventListener("click", () => {
-  muted = !muted;
-  if (master) master.gain.value = muted ? 0 : 0.35;
+
+function setMuted(on) {
+  muted = on;
+  if (master) master.gain.value = volGain();
   musicBtn.setAttribute("aria-pressed", String(!muted));
   musicBtn.setAttribute("aria-label", muted ? "Unmute music" : "Mute music");
   $("i", musicBtn).className = muted ? "bi bi-volume-mute-fill" : "bi bi-volume-up-fill";
-});
+}
+musicBtn.addEventListener("click", () => setMuted(!muted));
+
+// Music settings panel: tune choice and volume
+(function setupMusicPanel() {
+  const btn = $("#music-settings-btn");
+  const panel = $("#music-panel");
+  const slider = $("#vol");
+  const out = $("#vol-out");
+  const toggle = (open) => {
+    panel.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    if (open) $('input[name="tune"]:checked', panel).focus();
+  };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggle(panel.hidden);
+  });
+  document.addEventListener("click", (e) => {
+    if (!panel.hidden && !panel.contains(e.target)) toggle(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) {
+      toggle(false);
+      btn.focus();
+    }
+  });
+  $$('input[name="tune"]', panel).forEach((r) =>
+    r.addEventListener("change", () => {
+      tuneKey = r.value;
+      if (muted) setMuted(false);
+      playTune();
+    })
+  );
+  slider.addEventListener("input", () => {
+    volume = Number(slider.value);
+    out.textContent = volume + "%";
+    if (muted && volume > 0) setMuted(false);
+    if (master) master.gain.value = volGain();
+  });
+  $("#tune-replay").addEventListener("click", playTune);
+})();
 
 /* ---------------- Wish mode ---------------- */
 function startWishMode(p) {
@@ -204,7 +279,7 @@ function startWishMode(p) {
     opened = true;
     $("#open-btn").classList.add("opening");
     playTune();
-    musicBtn.hidden = false;
+    $("#music-tools").hidden = false;
     makeBalloons();
     setTimeout(() => {
       $("#gift").hidden = true;
@@ -218,21 +293,121 @@ function startWishMode(p) {
   $("#open-btn").addEventListener("click", open);
   $("#open-btn-text").addEventListener("click", open);
 
-  // cake
-  const candles = $$(".candle");
+  // cake: one candle per year up to 10, then number candles ("2" "5") for bigger ages
+  const cake = $("#cake");
+  const candleHost = $("#candles");
+  const candleCount = age > 10 ? String(age).length : age || 3;
+  candleHost.textContent = "";
+  const candleFace = age > 10 ? [...String(age)] : Array(candleCount).fill("");
+  candleFace.forEach((digit) => {
+    const c = document.createElement("i");
+    c.className = "candle" + (digit ? " digit" : "");
+    if (digit) c.textContent = digit;
+    const f = document.createElement("b");
+    f.className = "flame";
+    c.appendChild(f);
+    candleHost.appendChild(c);
+  });
+  cake.classList.toggle("many", age > 10 ? candleCount > 2 : candleCount > 5);
+  candleHost.style.setProperty("--gap", age > 10 ? "14px" : candleCount > 5 ? "8px" : candleCount > 3 ? "14px" : "22px");
+  cake.setAttribute(
+    "aria-label",
+    `Birthday cake with ${age ? age + (age === 1 ? " candle" : " candles") : "3 candles"}. Tap to blow them out`
+  );
+  const candles = $$(".candle", cake);
   const hint = $("#wish-hint");
   const blowBtn = $("#blow-btn");
+  const micBtn = $("#mic-btn");
+  const meter = $("#mic-meter");
+  const bars = $$("span", meter);
+  let allOut = false;
+
   const blow = () => {
-    if (candles.every((c) => c.classList.contains("out"))) return;
+    if (allOut) return;
+    allOut = true;
+    stopMic();
     candles.forEach((c, i) => setTimeout(() => c.classList.add("out"), i * 160));
     setTimeout(() => {
       hint.textContent = "Your wish is on its way. Happy birthday!";
+      cake.classList.add("dark");
       burst(innerWidth / 2, innerHeight * 0.4, 200);
-    }, 520);
+    }, 520 + candles.length * 40);
     blowBtn.hidden = true;
+    micBtn.hidden = true;
   };
+
+  /* Blow into the microphone: the flames lean as you blow and go out after about a second.
+     The sound is only measured on this device and is never recorded or sent anywhere. */
+  let micStream = null;
+  let micCtx = null;
+  let micRaf = 0;
+  let micTimer = 0;
+  function stopMic() {
+    cancelAnimationFrame(micRaf);
+    clearTimeout(micTimer);
+    micRaf = 0;
+    if (micStream) micStream.getTracks().forEach((t) => t.stop());
+    if (micCtx) micCtx.close().catch(() => {});
+    micStream = micCtx = null;
+    cake.style.setProperty("--blow", 0);
+    meter.hidden = true;
+    micBtn.setAttribute("aria-pressed", "false");
+    micBtn.lastChild.textContent = " Blow with mic";
+    if (!allOut) hint.textContent = "Make a wish, then blow out the candles.";
+  }
+  async function startMic() {
+    if (micStream) return stopMic();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      hint.textContent = "This browser cannot use the microphone. Tap the cake instead.";
+      micBtn.hidden = true;
+      return;
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+    } catch {
+      hint.textContent = "No microphone access. No problem: tap the cake or the button to blow the candles.";
+      micBtn.hidden = true;
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    micCtx = new AC();
+    if (micCtx.state === "suspended") micCtx.resume();
+    const analyser = micCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    micCtx.createMediaStreamSource(micStream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    micBtn.setAttribute("aria-pressed", "true");
+    micBtn.lastChild.textContent = " Stop listening";
+    meter.hidden = false;
+    hint.textContent = "Listening... take a breath and blow into your microphone.";
+    let baseline = 0;
+    let blowTime = 0;
+    let last = performance.now();
+    const start = last;
+    const tickMic = (now) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+      const level = Math.sqrt(sum / samples.length);
+      if (now - start < 700) baseline = Math.max(baseline, level); // measure the room first
+      const threshold = Math.max(Math.min(baseline, 0.05) * 3, 0.06);
+      blowTime = level > threshold ? Math.min(1, blowTime + dt) : Math.max(0, blowTime - dt * 0.8);
+      const lit = Math.round(Math.min(1, level / (threshold * 2.5)) * bars.length);
+      bars.forEach((b, i) => b.classList.toggle("on", i < lit));
+      cake.style.setProperty("--blow", blowTime);
+      if (blowTime >= 0.8) return blow();
+      micRaf = requestAnimationFrame(tickMic);
+    };
+    micRaf = requestAnimationFrame(tickMic);
+    micTimer = setTimeout(stopMic, 25000); // stop listening after 25 seconds
+  }
+  micBtn.addEventListener("click", startMic);
+
   blowBtn.addEventListener("click", blow);
-  const cake = $("#cake");
   cake.addEventListener("click", blow);
   cake.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); blow(); }
@@ -245,9 +420,13 @@ function startWishMode(p) {
   });
 
   $("#replay-btn").addEventListener("click", () => {
+    stopMic();
+    allOut = false;
+    cake.classList.remove("dark");
     candles.forEach((c) => c.classList.remove("out"));
     hint.textContent = "Make a wish, then blow out the candles.";
     blowBtn.hidden = false;
+    micBtn.hidden = !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     makeBalloons();
     burst(innerWidth / 2, innerHeight * 0.35, 180);
     playTune();
@@ -274,6 +453,10 @@ function startCreateMode() {
     const ageBad = ageText !== "" && !cleanAge(ageText);
     const ok = clean(nameInput.value, LIMITS.name) !== "" && !ageBad;
     makeBtn.disabled = !ok;
+    $("#pv-name").textContent = clean(nameInput.value, LIMITS.name) || "Their name";
+    const pvAge = $("#pv-age");
+    pvAge.hidden = !cleanAge(ageText);
+    pvAge.textContent = cleanAge(ageText) ? ` is turning ${cleanAge(ageText)}` : "";
     makeHint.hidden = ok;
     makeHint.textContent = ageBad ? "Age must be a number from 1 to 120." : "Type a name to create the wish.";
   }

@@ -52,7 +52,7 @@
       media="print"
       onload="this.media = 'all'"
     />
-    <link rel="stylesheet" href="styles/style.css?v=20261210d" />
+    <link rel="stylesheet" href="styles/style.css?v=20261210g" />
 
     <script type="application/ld+json">
       {
@@ -103,6 +103,7 @@
     <a class="skip-link" href="#main">Skip to content</a>
 
     <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="stars" aria-hidden="true"></div>
     <div id="balloons" aria-hidden="true"></div>
     <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -111,9 +112,25 @@
         <img src="assets/favicon.svg" alt="" width="30" height="30" />
         <span>Happy Birthday <b>Wish</b></span>
       </a>
-      <button id="music-btn" class="icon-btn" type="button" aria-pressed="true" aria-label="Mute music" hidden>
-        <i class="bi bi-volume-up-fill"></i>
-      </button>
+      <div id="music-tools" class="music-tools" hidden>
+        <button id="music-settings-btn" class="icon-btn" type="button" aria-expanded="false" aria-controls="music-panel" aria-label="Music settings">
+          <i class="bi bi-music-note-beamed"></i>
+        </button>
+        <button id="music-btn" class="icon-btn" type="button" aria-pressed="true" aria-label="Mute music">
+          <i class="bi bi-volume-up-fill"></i>
+        </button>
+        <div id="music-panel" class="music-panel" role="group" aria-label="Music settings" hidden>
+          <p class="mp-title">Music</p>
+          <div class="tune-list">
+            <label class="tune"><input type="radio" name="tune" value="classic" checked /><span>Classic</span></label>
+            <label class="tune"><input type="radio" name="tune" value="box" /><span>Music box</span></label>
+            <label class="tune"><input type="radio" name="tune" value="joy" /><span>Celebration</span></label>
+          </div>
+          <label class="vol-row" for="vol">Volume <output id="vol-out" for="vol">70%</output></label>
+          <input id="vol" type="range" min="0" max="100" value="70" />
+          <button id="tune-replay" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-play-fill"></i> Play again</button>
+        </div>
+      </div>
     </header>
 
     <main id="main">
@@ -159,6 +176,11 @@
                 <label class="swatch"><input type="radio" name="theme" value="gold" /><span class="sw sw-gold"></span><em>Gold</em></label>
               </div>
             </fieldset>
+            <div class="preview" aria-live="polite">
+              <span class="pv-label">Preview</span>
+              <p class="pv-title">Happy Birthday</p>
+              <p class="pv-name"><span id="pv-name">Their name</span><span id="pv-age" hidden></span></p>
+            </div>
             <button id="make-btn" class="btn btn-primary btn-lg" type="submit" disabled><i class="bi bi-gift-fill"></i> Create my wish</button>
             <small id="make-hint" class="count center-text">Type a name to create the wish.</small>
           </form>
@@ -224,7 +246,7 @@
           <p class="age-badge" id="wish-age" hidden>Turning <b id="wish-age-num"></b> today</p>
 
           <div class="cake" id="cake" role="button" tabindex="0" aria-label="Birthday cake. Tap to blow out the candles">
-            <div class="candles">
+            <div class="candles" id="candles">
               <i class="candle"><b class="flame"></b></i>
               <i class="candle"><b class="flame"></b></i>
               <i class="candle"><b class="flame"></b></i>
@@ -235,7 +257,12 @@
             <div class="plate"></div>
           </div>
           <p id="wish-hint" class="hint" aria-live="polite">Make a wish, then blow out the candles.</p>
-          <button id="blow-btn" class="btn btn-primary" type="button"><i class="bi bi-wind"></i> Blow the candles</button>
+          <div id="mic-meter" class="mic-meter" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="blow-row">
+            <button id="blow-btn" class="btn btn-primary" type="button"><i class="bi bi-wind"></i> Blow the candles</button>
+            <button id="mic-btn" class="btn btn-ghost" type="button" aria-pressed="false"><i class="bi bi-mic-fill"></i> Blow with mic</button>
+          </div>
+          <p class="mic-note">The microphone only measures your breath on this device. Nothing is recorded or sent.</p>
 
           <blockquote class="message card">
             <p id="wish-message"></p>
@@ -262,6 +289,6 @@
       <a href="https://github.com/AbdulKhaliqdevv" target="_blank" rel="noopener">Abdulkhaliq.dev</a>
     </footer>
 
-    <script src="scripts/main.js?v=20261210d" defer></script>
+    <script src="scripts/main.js?v=20261210g" defer></script>
   </body>
 </html>
