@@ -33,9 +33,9 @@
     />
     <meta name="twitter:image" content="https://happy-birthday-wish-ak.vercel.app/assets/og-cover.jpg" />
 
-    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,7 +52,7 @@
       media="print"
       onload="this.media = 'all'"
     />
-    <link rel="stylesheet" href="styles/style.css?v=20261211b" />
+    <link rel="stylesheet" href="/styles/style.css?v=20261211d" />
 
     <script type="application/ld+json">
       {
@@ -108,8 +108,8 @@
     <canvas id="confetti" aria-hidden="true"></canvas>
 
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Happy Birthday Wish home">
-        <img src="assets/favicon.svg" alt="" width="30" height="30" />
+      <a class="brand" href="/" aria-label="Happy Birthday Wish home">
+        <img src="/assets/favicon.svg" alt="" width="30" height="30" />
         <span>Happy Birthday <b>Wish</b></span>
       </a>
       <div id="music-tools" class="music-tools" hidden>
@@ -132,6 +132,7 @@
       <!-- ============ CREATE MODE ============ -->
       <section id="create" class="screen">
         <div class="wrap">
+          <p id="wish-missing" class="notice" role="status" hidden>We could not find that wish. The link may be mistyped. You can make a new one below.</p>
           <p class="kicker">Free &bull; No sign-up &bull; For everyone</p>
           <h1 class="display">Send a birthday surprise they will <em>never forget</em></h1>
           <p class="lead">
@@ -269,7 +270,7 @@
 
           <div class="actions">
             <button id="replay-btn" class="btn btn-ghost" type="button"><i class="bi bi-arrow-repeat"></i> Celebrate again</button>
-            <a class="btn btn-primary" href="./">Make your own wish</a>
+            <a class="btn btn-primary" href="/">Make your own wish</a>
           </div>
         </div>
       </section>
@@ -281,6 +282,6 @@
       <a href="https://github.com/AbdulKhaliqdevv" target="_blank" rel="noopener">Abdulkhaliq.dev</a>
     </footer>
 
-    <script src="scripts/main.js?v=20261211b" defer></script>
+    <script src="/scripts/main.js?v=20261211d" defer></script>
   </body>
 </html>

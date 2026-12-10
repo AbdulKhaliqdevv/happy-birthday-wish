@@ -9,6 +9,7 @@ A free, personalised birthday wish maker. Type a name, add a message and pick a 
 - **Cake with real candles:** one candle per year (up to 10), or number candles such as 2 and 5 for bigger ages. Blow them out with a tap and the glow of the cake fades with them
 - **Music:** a soft music-box version of Happy Birthday with a volume slider and mute
 - **Live preview** of the wish while you type
+- **Short personal links:** a saved wish opens at a clean address such as `/w/zain`
 - **Easy sharing:** copy the link, send it on WhatsApp or use the phone's share sheet, and preview it first
 - **Private by design:** nothing is stored. Everything lives inside the share link
 - **Safe:** text from a link is always shown as plain text, and age and theme are checked

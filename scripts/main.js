@@ -375,6 +375,7 @@ function startCreateMode() {
   function buildLink() {
     const fd = new FormData(form);
     const url = new URL(location.href);
+    url.pathname = "/"; // always the home page, even when this form is shown on a /w/... page
     url.search = "";
     url.hash = "";
     url.searchParams.set("to", clean(fd.get("to"), LIMITS.name));
@@ -431,7 +432,25 @@ function startCreateMode() {
 }
 
 /* ---------------- Boot ---------------- */
+/* Saved wishes: https://site/w/zain loads /wishes/zain.json (to, from, age, theme, msg) and shows it like a long link would. */
+async function startSavedWish(slug) {
+  try {
+    const res = await fetch(`/wishes/${slug}.json`, { cache: "no-cache" });
+    if (!res.ok) throw new Error("not found");
+    const w = await res.json();
+    const p = new URLSearchParams();
+    ["to", "from", "age", "theme", "msg"].forEach((k) => w[k] != null && p.set(k, String(w[k])));
+    if (!clean(p.get("to"), LIMITS.name)) throw new Error("no name");
+    startWishMode(p);
+  } catch {
+    startCreateMode();
+    $("#wish-missing").hidden = false;
+  }
+}
+
 const params = new URLSearchParams(location.search);
-if (clean(params.get("to"), LIMITS.name)) startWishMode(params);
+const savedSlug = (location.pathname.match(/^\/w\/([a-z0-9-]{1,40})\/?$/i) || [])[1];
+if (savedSlug) startSavedWish(savedSlug.toLowerCase());
+else if (clean(params.get("to"), LIMITS.name)) startWishMode(params);
 else startCreateMode();
 $("#year").textContent = new Date().getFullYear();
