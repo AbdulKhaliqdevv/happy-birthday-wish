@@ -1,0 +1,354 @@
+/* =========================================================
+   Happy Birthday Wish - behaviour
+   Two modes, decided by the URL:
+     no ?to=  -> "create" mode (form that builds a share link)
+     ?to=Name -> "wish" mode (gift box, then the celebration)
+   Everything the visitor types lives in the link itself. No server, no storage.
+   All user text is written with textContent only (never innerHTML).
+   ========================================================= */
+
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const THEMES = ["aurora", "sunset", "ocean", "garden", "rose", "gold"];
+const LIMITS = { name: 40, msg: 240 };
+
+// Age: whole number 1 to 120, otherwise ignored (the value comes from a link anyone can craft).
+const cleanAge = (v) => {
+  const n = /^\d{1,3}$/.test((v || "").trim()) ? Number((v || "").trim()) : 0;
+  return n >= 1 && n <= 120 ? n : 0;
+};
+
+// Used when the sender does not write their own message. Picked by the name, so it stays the same on every open.
+const DEFAULT_WISHES = [
+  "May this year bring you joy that lasts, health that holds, and dreams that finally come true.",
+  "Another year of you is a gift to everyone around you. Enjoy every single moment of today.",
+  "Wishing you laughter, love and all the little things that make you smile. Have a wonderful birthday!",
+  "May your day be full of warm hugs, good food and the people who matter most to you.",
+  "Here's to new adventures, big wins and quiet moments of happiness. Happy birthday!",
+  "You deserve all the happiness in the world, today and every day after. Celebrate big!",
+];
+
+const clean = (v, max) => (v || "").replace(/\s+/g, " ").trim().slice(0, max);
+const cleanMsg = (v) => (v || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, LIMITS.msg);
+
+function setTheme(theme) {
+  const t = THEMES.includes(theme) ? theme : "aurora";
+  document.body.className = "theme-" + t;
+  return t;
+}
+
+/* ---------------- Confetti (canvas, no library) ---------------- */
+const canvas = $("#confetti");
+const ctx = canvas.getContext("2d");
+let pieces = [];
+let raf = 0;
+function sizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = innerWidth * dpr;
+  canvas.height = innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+sizeCanvas();
+addEventListener("resize", sizeCanvas);
+
+function palette() {
+  const cs = getComputedStyle(document.body);
+  return [cs.getPropertyValue("--a1"), cs.getPropertyValue("--a2"), "#fbbf24", "#ffffff", "#f9a8d4"].map((c) => c.trim());
+}
+function burst(x = innerWidth / 2, y = innerHeight / 3, count = 140) {
+  if (reduceMotion) return;
+  const colors = palette();
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 4 + Math.random() * 9;
+    pieces.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6,
+      w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+      c: colors[(Math.random() * colors.length) | 0], life: 0,
+    });
+  }
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+function tick() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  pieces = pieces.filter((p) => p.y < innerHeight + 30 && p.life < 260);
+  for (const p of pieces) {
+    p.vy += 0.22; p.vx *= 0.992; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.r);
+    ctx.globalAlpha = Math.max(0, 1 - p.life / 260);
+    ctx.fillStyle = p.c;
+    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.restore();
+  }
+  raf = pieces.length ? requestAnimationFrame(tick) : 0;
+  if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
+}
+
+/* ---------------- Balloons ---------------- */
+function makeBalloons(n = 14) {
+  const host = $("#balloons");
+  host.textContent = "";
+  if (reduceMotion) return;
+  const colors = palette();
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement("i");
+    b.className = "balloon";
+    b.style.cssText =
+      `left:${Math.random() * 96}%;--s:${46 + Math.random() * 38}px;--c:${colors[i % colors.length]};` +
+      `--t:${12 + Math.random() * 10}s;--dl:${-Math.random() * 18}s;--sw:${(Math.random() - 0.5) * 80}px`;
+    host.appendChild(b);
+  }
+}
+
+/* ---------------- Music (Happy Birthday, synthesised, no audio file) ---------------- */
+const NOTES = { G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
+const TUNE = [
+  ["G4", 0.75], ["G4", 0.25], ["A4", 1], ["G4", 1], ["C5", 1], ["B4", 2],
+  ["G4", 0.75], ["G4", 0.25], ["A4", 1], ["G4", 1], ["D5", 1], ["C5", 2],
+  ["G4", 0.75], ["G4", 0.25], ["G5", 1], ["E5", 1], ["C5", 1], ["B4", 1], ["A4", 2],
+  ["F5", 0.75], ["F5", 0.25], ["E5", 1], ["C5", 1], ["D5", 1], ["C5", 2],
+];
+let audio = null;
+let master = null;
+let muted = false;
+const musicBtn = $("#music-btn");
+
+function playTune() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio = audio || new AC();
+  if (audio.state === "suspended") audio.resume();
+  if (!master) {
+    master = audio.createGain();
+    master.connect(audio.destination);
+  }
+  master.gain.value = muted ? 0 : 0.35;
+  const beat = 0.5;
+  let t = audio.currentTime + 0.1;
+  for (const [n, d] of TUNE) {
+    // two voices: the tune (triangle) plus a soft octave below (sine) for a fuller sound
+    [["triangle", NOTES[n], 0.9], ["sine", NOTES[n] / 2, 0.45]].forEach(([type, freq, vol]) => {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d * beat);
+      o.connect(g).connect(master);
+      o.start(t);
+      o.stop(t + d * beat + 0.05);
+    });
+    t += d * beat;
+  }
+}
+musicBtn.addEventListener("click", () => {
+  muted = !muted;
+  if (master) master.gain.value = muted ? 0 : 0.35;
+  musicBtn.setAttribute("aria-pressed", String(!muted));
+  musicBtn.setAttribute("aria-label", muted ? "Unmute music" : "Mute music");
+  $("i", musicBtn).className = muted ? "bi bi-volume-mute-fill" : "bi bi-volume-up-fill";
+});
+
+/* ---------------- Wish mode ---------------- */
+function startWishMode(p) {
+  const to = clean(p.get("to"), LIMITS.name);
+  const from = clean(p.get("from"), LIMITS.name);
+  const msg = cleanMsg(p.get("msg"));
+  setTheme(p.get("theme"));
+  document.body.dataset.mode = "wish";
+  document.title = `Happy Birthday, ${to}!`;
+  const robots = document.createElement("meta"); // personal pages should not be indexed
+  robots.name = "robots";
+  robots.content = "noindex, nofollow";
+  document.head.appendChild(robots);
+  $("#create").hidden = true;
+  $("#gift").hidden = false;
+  $("#gift-name").textContent = to;
+  $("#wish-name").textContent = to;
+  const age = cleanAge(p.get("age"));
+  if (age) {
+    $("#wish-age-num").textContent = age;
+    $("#wish-age").hidden = false;
+  }
+
+  // headline, letter by letter
+  const title = $("#hb-title");
+  title.textContent = "";
+  [..."Happy Birthday"].forEach((ch, i) => {
+    const s = document.createElement("span");
+    s.textContent = ch === " " ? " " : ch;
+    if (ch === " ") s.className = "sp";
+    s.style.setProperty("--i", i);
+    s.setAttribute("aria-hidden", "true");
+    title.appendChild(s);
+  });
+
+  // message
+  const hash = [...to].reduce((a, c) => a + c.charCodeAt(0), 0);
+  $("#wish-message").textContent = msg || DEFAULT_WISHES[hash % DEFAULT_WISHES.length];
+  if (from) {
+    const f = $("#wish-from");
+    f.textContent = "With love, " + from;
+    f.hidden = false;
+  }
+
+  let opened = false;
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    $("#open-btn").classList.add("opening");
+    playTune();
+    musicBtn.hidden = false;
+    makeBalloons();
+    setTimeout(() => {
+      $("#gift").hidden = true;
+      $("#wish").hidden = false;
+      burst(innerWidth / 2, innerHeight * 0.35, 180);
+      setTimeout(() => burst(innerWidth * 0.2, innerHeight * 0.45, 90), 450);
+      setTimeout(() => burst(innerWidth * 0.8, innerHeight * 0.45, 90), 800);
+      window.scrollTo(0, 0);
+    }, reduceMotion ? 0 : 650);
+  };
+  $("#open-btn").addEventListener("click", open);
+  $("#open-btn-text").addEventListener("click", open);
+
+  // cake
+  const candles = $$(".candle");
+  const hint = $("#wish-hint");
+  const blowBtn = $("#blow-btn");
+  const blow = () => {
+    if (candles.every((c) => c.classList.contains("out"))) return;
+    candles.forEach((c, i) => setTimeout(() => c.classList.add("out"), i * 160));
+    setTimeout(() => {
+      hint.textContent = "Your wish is on its way. Happy birthday!";
+      burst(innerWidth / 2, innerHeight * 0.4, 200);
+    }, 520);
+    blowBtn.hidden = true;
+  };
+  blowBtn.addEventListener("click", blow);
+  const cake = $("#cake");
+  cake.addEventListener("click", blow);
+  cake.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); blow(); }
+  });
+
+  // Tap an empty spot on the celebration screen for a small confetti pop
+  $("#wish").addEventListener("click", (e) => {
+    if (e.target.closest("button, a, .cake")) return;
+    burst(e.clientX, e.clientY, 40);
+  });
+
+  $("#replay-btn").addEventListener("click", () => {
+    candles.forEach((c) => c.classList.remove("out"));
+    hint.textContent = "Make a wish, then blow out the candles.";
+    blowBtn.hidden = false;
+    makeBalloons();
+    burst(innerWidth / 2, innerHeight * 0.35, 180);
+    playTune();
+  });
+}
+
+/* ---------------- Create mode ---------------- */
+function startCreateMode() {
+  const form = $("#wish-form");
+  const msgBox = $("#f-msg");
+  const count = $("#msg-count");
+  const result = $("#result");
+  const linkBox = $("#share-link");
+  const status = $("#copy-status");
+
+  const makeBtn = $("#make-btn");
+  const makeHint = $("#make-hint");
+  const nameInput = $("#f-to");
+  const ageInput = $("#f-age");
+
+  // The button stays disabled until there is a name (and the age, if typed, is a real number)
+  function updateMakeBtn() {
+    const ageText = ageInput.value.trim();
+    const ageBad = ageText !== "" && !cleanAge(ageText);
+    const ok = clean(nameInput.value, LIMITS.name) !== "" && !ageBad;
+    makeBtn.disabled = !ok;
+    makeHint.hidden = ok;
+    makeHint.textContent = ageBad ? "Age must be a number from 1 to 120." : "Type a name to create the wish.";
+  }
+  ageInput.addEventListener("input", () => {
+    ageInput.value = ageInput.value.replace(/\D/g, "").slice(0, 3); // digits only
+  });
+  form.addEventListener("input", updateMakeBtn);
+  updateMakeBtn();
+
+  makeBalloons(8);
+  msgBox.addEventListener("input", () => (count.textContent = msgBox.value.length));
+  $$('input[name="theme"]').forEach((r) =>
+    r.addEventListener("change", () => { setTheme(r.value); makeBalloons(8); })
+  );
+
+  function buildLink() {
+    const fd = new FormData(form);
+    const url = new URL(location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("to", clean(fd.get("to"), LIMITS.name));
+    const from = clean(fd.get("from"), LIMITS.name);
+    const msg = cleanMsg(fd.get("msg"));
+    const age = cleanAge(fd.get("age"));
+    if (from) url.searchParams.set("from", from);
+    if (age) url.searchParams.set("age", age);
+    if (msg) url.searchParams.set("msg", msg);
+    url.searchParams.set("theme", fd.get("theme"));
+    return url.toString();
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameEl = $("#f-to");
+    const err = $("#f-to-err");
+    if (!clean(nameEl.value, LIMITS.name)) {
+      err.hidden = false;
+      nameEl.focus();
+      return;
+    }
+    err.hidden = true;
+    const link = buildLink();
+    const to = clean(nameEl.value, LIMITS.name);
+    const from = clean($("#f-from").value, LIMITS.name);
+    linkBox.value = link;
+    const text = `${from ? from + " has" : "Someone has"} a birthday surprise for ${to}! Open your gift: ${link}`;
+    $("#wa-btn").href = "https://wa.me/?text=" + encodeURIComponent(text);
+    $("#preview-btn").href = link;
+    result.hidden = false;
+    status.textContent = "";
+    result.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    burst(innerWidth / 2, innerHeight / 2, 120);
+  });
+
+  $("#copy-btn").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(linkBox.value);
+    } catch {
+      linkBox.select();
+      document.execCommand("copy");
+    }
+    status.textContent = "Link copied. Paste it in any chat.";
+  });
+
+  if (navigator.share) {
+    const nb = $("#native-share");
+    nb.hidden = false;
+    nb.addEventListener("click", () =>
+      navigator.share({ title: "A birthday surprise for you", url: linkBox.value }).catch(() => {})
+    );
+  }
+}
+
+/* ---------------- Boot ---------------- */
+const params = new URLSearchParams(location.search);
+if (clean(params.get("to"), LIMITS.name)) startWishMode(params);
+else startCreateMode();
+$("#year").textContent = new Date().getFullYear();

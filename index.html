@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free Birthday Wish Maker | Send a Personalised Birthday Surprise</title>
+    <meta
+      name="description"
+      content="Create a free personalised birthday wish in seconds. Add a name and message, pick a theme and share a surprise gift box with confetti and music by link."
+    />
+    <meta name="author" content="Abdulkhaliq.dev" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#1e1b4b" />
+    <link rel="canonical" href="https://happy-birthday-wish-ak.vercel.app/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Happy Birthday Wish" />
+    <meta property="og:title" content="Send a birthday surprise they will never forget" />
+    <meta
+      property="og:description"
+      content="Free, personalised birthday wish page with a gift box, confetti, balloons, cake and music. Share it by link or WhatsApp."
+    />
+    <meta property="og:url" content="https://happy-birthday-wish-ak.vercel.app/" />
+    <meta property="og:image" content="https://happy-birthday-wish-ak.vercel.app/assets/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Happy Birthday Wish: a gift box with confetti and balloons" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Send a birthday surprise they will never forget" />
+    <meta
+      name="twitter:description"
+      content="Free, personalised birthday wish page with a gift box, confetti, balloons, cake and music."
+    />
+    <meta name="twitter:image" content="https://happy-birthday-wish-ak.vercel.app/assets/og-cover.jpg" />
+
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonts and icons load without blocking the first paint -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <link rel="stylesheet" href="styles/style.css?v=20261210d" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Happy Birthday Wish",
+            "url": "https://happy-birthday-wish-ak.vercel.app/",
+            "description": "Free tool to create a personalised birthday wish page and share it by link.",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Any (web browser)",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "author": { "@type": "Person", "name": "Abdulkhaliq", "url": "https://github.com/AbdulKhaliqdevv" }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is the birthday wish page free?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is completely free, with no sign-up and no watermark." }
+              },
+              {
+                "@type": "Question",
+                "name": "Do you store the name or message I type?",
+                "acceptedAnswer": { "@type": "Answer", "text": "No. Everything is kept inside the link you share. Nothing is saved on a server." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I send it to anyone?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. The designs and wording are for everyone: friends, family, colleagues, kids and grown-ups. Pick any colour theme." }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" />
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    </noscript>
+  </head>
+
+  <body class="theme-aurora" data-mode="create">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div id="balloons" aria-hidden="true"></div>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Happy Birthday Wish home">
+        <img src="assets/favicon.svg" alt="" width="30" height="30" />
+        <span>Happy Birthday <b>Wish</b></span>
+      </a>
+      <button id="music-btn" class="icon-btn" type="button" aria-pressed="true" aria-label="Mute music" hidden>
+        <i class="bi bi-volume-up-fill"></i>
+      </button>
+    </header>
+
+    <main id="main">
+      <!-- ============ CREATE MODE ============ -->
+      <section id="create" class="screen">
+        <div class="wrap">
+          <p class="kicker">Free &bull; No sign-up &bull; For everyone</p>
+          <h1 class="display">Send a birthday surprise they will <em>never forget</em></h1>
+          <p class="lead">
+            Type a name, add a warm message, pick a colour. You get a magical gift-box link with
+            confetti, balloons, a cake and a birthday tune, ready to share.
+          </p>
+
+          <form id="wish-form" class="card form-card" novalidate>
+            <div class="field">
+              <label for="f-to">Who is the birthday for?</label>
+              <input id="f-to" name="to" type="text" maxlength="40" placeholder="Their name" required autocomplete="off" />
+              <small class="error" id="f-to-err" hidden>Please enter a name.</small>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="f-from">From <span class="opt">(optional)</span></label>
+                <input id="f-from" name="from" type="text" maxlength="40" placeholder="Your name" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="f-age">Age</label>
+                <input id="f-age" name="age" type="text" inputmode="numeric" maxlength="3" placeholder="Optional" autocomplete="off" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-msg">Your message <span class="opt">(optional)</span></label>
+              <textarea id="f-msg" name="msg" rows="3" maxlength="240" placeholder="Leave empty and we will write a lovely wish for you"></textarea>
+              <small class="count"><span id="msg-count">0</span>/240</small>
+            </div>
+            <fieldset class="field">
+              <legend>Pick a theme</legend>
+              <div class="themes">
+                <label class="swatch"><input type="radio" name="theme" value="aurora" checked /><span class="sw sw-aurora"></span><em>Aurora</em></label>
+                <label class="swatch"><input type="radio" name="theme" value="sunset" /><span class="sw sw-sunset"></span><em>Sunset</em></label>
+                <label class="swatch"><input type="radio" name="theme" value="ocean" /><span class="sw sw-ocean"></span><em>Ocean</em></label>
+                <label class="swatch"><input type="radio" name="theme" value="garden" /><span class="sw sw-garden"></span><em>Garden</em></label>
+                <label class="swatch"><input type="radio" name="theme" value="rose" /><span class="sw sw-rose"></span><em>Rose</em></label>
+                <label class="swatch"><input type="radio" name="theme" value="gold" /><span class="sw sw-gold"></span><em>Gold</em></label>
+              </div>
+            </fieldset>
+            <button id="make-btn" class="btn btn-primary btn-lg" type="submit" disabled><i class="bi bi-gift-fill"></i> Create my wish</button>
+            <small id="make-hint" class="count center-text">Type a name to create the wish.</small>
+          </form>
+
+          <div id="result" class="card result-card" hidden aria-live="polite">
+            <h2>Your surprise is ready</h2>
+            <div class="link-row">
+              <input id="share-link" type="text" readonly aria-label="Your shareable link" />
+              <button id="copy-btn" class="btn btn-primary" type="button"><i class="bi bi-clipboard"></i> Copy</button>
+            </div>
+            <div class="share-row">
+              <a id="wa-btn" class="btn btn-whatsapp" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+              <button id="native-share" class="btn btn-ghost" type="button" hidden><i class="bi bi-share"></i> Share</button>
+              <a id="preview-btn" class="btn btn-ghost" target="_blank" rel="noopener"><i class="bi bi-eye"></i> Preview</a>
+            </div>
+            <p id="copy-status" class="muted" role="status"></p>
+          </div>
+
+          <section class="how" aria-labelledby="how-title">
+            <h2 id="how-title">How it works</h2>
+            <ol class="steps">
+              <li><span>1</span><h3>Add the details</h3><p>Their name, your message and a colour theme.</p></li>
+              <li><span>2</span><h3>Share the link</h3><p>Send it on WhatsApp, Instagram or any chat app.</p></li>
+              <li><span>3</span><h3>They open the gift</h3><p>Confetti, balloons, cake candles and a birthday tune.</p></li>
+            </ol>
+          </section>
+
+          <section class="faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Questions</h2>
+            <details><summary>Is the birthday wish page free?</summary><p>Yes. It is completely free, with no sign-up and no watermark.</p></details>
+            <details><summary>Do you store the name or message I type?</summary><p>No. Everything is kept inside the link you share. Nothing is saved on a server.</p></details>
+            <details><summary>Can I send it to anyone?</summary><p>Yes. The designs and wording are for everyone: friends, family, colleagues, kids and grown-ups. Pick any colour theme.</p></details>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ GIFT (sealed) ============ -->
+      <section id="gift" class="screen center" hidden>
+        <div class="wrap narrow">
+          <p class="kicker">A surprise for</p>
+          <h1 class="display gift-name" id="gift-name"></h1>
+          <button id="open-btn" class="gift-btn" type="button" aria-label="Open your birthday surprise">
+            <svg viewBox="0 0 200 200" width="220" height="220" aria-hidden="true">
+              <rect x="30" y="85" width="140" height="95" rx="8" class="g-box" />
+              <rect x="92" y="85" width="16" height="95" class="g-rib" />
+              <g class="g-lid">
+                <rect x="22" y="62" width="156" height="30" rx="8" class="g-box2" />
+                <rect x="92" y="62" width="16" height="30" class="g-rib" />
+                <path d="M100 62c-8-26-44-30-40-8 3 14 30 8 40 8zM100 62c8-26 44-30 40-8-3 14-30 8-40 8z" class="g-bow" />
+              </g>
+            </svg>
+          </button>
+          <button id="open-btn-text" class="btn btn-primary btn-lg" type="button">Tap to open</button>
+        </div>
+      </section>
+
+      <!-- ============ WISH ============ -->
+      <section id="wish" class="screen center" hidden>
+        <div class="wrap narrow">
+          <p class="kicker">Today is all about you</p>
+          <h1 class="hb-title" id="hb-title" aria-label="Happy Birthday">Happy Birthday</h1>
+          <p class="wish-name" id="wish-name"></p>
+          <p class="age-badge" id="wish-age" hidden>Turning <b id="wish-age-num"></b> today</p>
+
+          <div class="cake" id="cake" role="button" tabindex="0" aria-label="Birthday cake. Tap to blow out the candles">
+            <div class="candles">
+              <i class="candle"><b class="flame"></b></i>
+              <i class="candle"><b class="flame"></b></i>
+              <i class="candle"><b class="flame"></b></i>
+            </div>
+            <div class="tier t3"></div>
+            <div class="tier t2"></div>
+            <div class="tier t1"></div>
+            <div class="plate"></div>
+          </div>
+          <p id="wish-hint" class="hint" aria-live="polite">Make a wish, then blow out the candles.</p>
+          <button id="blow-btn" class="btn btn-primary" type="button"><i class="bi bi-wind"></i> Blow the candles</button>
+
+          <blockquote class="message card">
+            <p id="wish-message"></p>
+            <footer id="wish-from" hidden></footer>
+          </blockquote>
+
+          <div class="cards">
+            <div class="card mini"><i class="bi bi-emoji-smile"></i><h3>Joy</h3><p>Laughter that fills every room.</p></div>
+            <div class="card mini"><i class="bi bi-heart-pulse"></i><h3>Health</h3><p>Strength and calm all year.</p></div>
+            <div class="card mini"><i class="bi bi-stars"></i><h3>Dreams</h3><p>Big wins and brave beginnings.</p></div>
+          </div>
+
+          <div class="actions">
+            <button id="replay-btn" class="btn btn-ghost" type="button"><i class="bi bi-arrow-repeat"></i> Celebrate again</button>
+            <a class="btn btn-primary" href="./">Make your own wish</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      &copy; <span id="year">2026</span> Happy Birthday Wish &bull;
+      A project by
+      <a href="https://github.com/AbdulKhaliqdevv" target="_blank" rel="noopener">Abdulkhaliq.dev</a>
+    </footer>
+
+    <script src="scripts/main.js?v=20261210d" defer></script>
+  </body>
+</html>
