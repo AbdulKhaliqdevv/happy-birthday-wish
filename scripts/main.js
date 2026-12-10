@@ -295,15 +295,11 @@ function startWishMode(p) {
   const candles = $$(".candle", cake);
   const hint = $("#wish-hint");
   const blowBtn = $("#blow-btn");
-  const micBtn = $("#mic-btn");
-  const meter = $("#mic-meter");
-  const bars = $$("span", meter);
   let allOut = false;
 
   const blow = () => {
     if (allOut) return;
     allOut = true;
-    stopMic();
     candles.forEach((c, i) => setTimeout(() => c.classList.add("out"), i * 160));
     setTimeout(() => {
       hint.textContent = "Your wish is on its way. Happy birthday!";
@@ -311,79 +307,7 @@ function startWishMode(p) {
       burst(innerWidth / 2, innerHeight * 0.4, 200);
     }, 520 + candles.length * 40);
     blowBtn.hidden = true;
-    micBtn.hidden = true;
   };
-
-  /* Blow into the microphone: the flames lean as you blow and go out after about a second.
-     The sound is only measured on this device and is never recorded or sent anywhere. */
-  let micStream = null;
-  let micCtx = null;
-  let micRaf = 0;
-  let micTimer = 0;
-  function stopMic() {
-    cancelAnimationFrame(micRaf);
-    clearTimeout(micTimer);
-    micRaf = 0;
-    if (micStream) micStream.getTracks().forEach((t) => t.stop());
-    if (micCtx) micCtx.close().catch(() => {});
-    micStream = micCtx = null;
-    cake.style.setProperty("--blow", 0);
-    meter.hidden = true;
-    micBtn.setAttribute("aria-pressed", "false");
-    micBtn.lastChild.textContent = " Blow with mic";
-    if (!allOut) hint.textContent = "Make a wish, then blow out the candles.";
-  }
-  async function startMic() {
-    if (micStream) return stopMic();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      hint.textContent = "This browser cannot use the microphone. Tap the cake instead.";
-      micBtn.hidden = true;
-      return;
-    }
-    try {
-      micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      });
-    } catch {
-      hint.textContent = "No microphone access. No problem: tap the cake or the button to blow the candles.";
-      micBtn.hidden = true;
-      return;
-    }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    micCtx = new AC();
-    if (micCtx.state === "suspended") micCtx.resume();
-    const analyser = micCtx.createAnalyser();
-    analyser.fftSize = 1024;
-    micCtx.createMediaStreamSource(micStream).connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
-    micBtn.setAttribute("aria-pressed", "true");
-    micBtn.lastChild.textContent = " Stop listening";
-    meter.hidden = false;
-    hint.textContent = "Listening... hold your phone close and blow on the mic, like blowing out a real candle.";
-    let baseline = 0;
-    let blowTime = 0;
-    let last = performance.now();
-    const start = last;
-    const tickMic = (now) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      analyser.getFloatTimeDomainData(samples);
-      let sum = 0;
-      for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
-      const level = Math.sqrt(sum / samples.length);
-      if (now - start < 700) baseline = Math.max(baseline, level); // measure the room first
-      const threshold = Math.max(Math.min(baseline, 0.05) * 3, 0.06);
-      blowTime = level > threshold ? Math.min(1, blowTime + dt) : Math.max(0, blowTime - dt * 0.8);
-      const lit = Math.round(Math.min(1, level / (threshold * 2.5)) * bars.length);
-      bars.forEach((b, i) => b.classList.toggle("on", i < lit));
-      cake.style.setProperty("--blow", blowTime);
-      if (blowTime >= 0.8) return blow();
-      micRaf = requestAnimationFrame(tickMic);
-    };
-    micRaf = requestAnimationFrame(tickMic);
-    micTimer = setTimeout(stopMic, 25000); // stop listening after 25 seconds
-  }
-  micBtn.addEventListener("click", startMic);
 
   blowBtn.addEventListener("click", blow);
   cake.addEventListener("click", blow);
@@ -398,13 +322,11 @@ function startWishMode(p) {
   });
 
   $("#replay-btn").addEventListener("click", () => {
-    stopMic();
     allOut = false;
     cake.classList.remove("dark");
     candles.forEach((c) => c.classList.remove("out"));
     hint.textContent = "Make a wish, then blow out the candles.";
     blowBtn.hidden = false;
-    micBtn.hidden = !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     makeBalloons();
     burst(innerWidth / 2, innerHeight * 0.35, 180);
     playTune();
