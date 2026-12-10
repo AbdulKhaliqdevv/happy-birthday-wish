@@ -57,6 +57,10 @@
     {
       "source": "/w/:slug",
       "destination": "/index.html"
+    },
+    {
+      "source": "/w/:slug/",
+      "destination": "/index.html"
     }
   ]
 }

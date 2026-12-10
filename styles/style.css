@@ -44,6 +44,18 @@ a { color: inherit; }
 .skip-link:focus { top: 12px; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
+/* Buttons and tappable things: no blue tap flash, no text selection, no double-tap zoom (text and inputs stay selectable) */
+button, .btn, .icon-btn, .gift-btn, .cake, .swatch, .brand, summary, #wish {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+button, .btn, .icon-btn, .gift-btn, .cake, .swatch, .brand, .candles, .hb-title, .age-badge, .kicker, .mini {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea, .message p, .wish-name, .gift-name { -webkit-user-select: text; user-select: text; }
+
 /* ---------- Background ---------- */
 .bg-orbs span { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.45; z-index: 0; animation: drift 18s ease-in-out infinite alternate; }
 .bg-orbs span:nth-child(1) { width: 420px; height: 420px; background: var(--a1); top: -120px; left: -100px; }

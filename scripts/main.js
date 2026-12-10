@@ -4,7 +4,7 @@
      no ?to=  -> "create" mode (form that builds a share link)
      ?to=Name -> "wish" mode (gift box, then the celebration)
    Everything the visitor types lives in the link itself. No server, no storage.
-   All user text is written with textContent only (never innerHTML).
+   All user text is written with textContent only, never as HTML.
    ========================================================= */
 
 const $ = (s, c = document) => c.querySelector(s);
