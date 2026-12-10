@@ -14,7 +14,7 @@ A free, personalised birthday wish maker. Type a name, add a message and pick a 
 - **Private by design:** nothing is stored. Everything lives inside the share link
 - **Safe:** text from a link is always shown as plain text, and age and theme are checked
 - **Accessible and light:** keyboard friendly, readable button colours on every theme, reduced-motion support. Lighthouse (mobile): Accessibility 100, Best Practices 100, SEO 100
-- **SEO ready:** meta tags, Open Graph, structured data (WebApplication and FAQ), sitemap and robots.txt. Personal wish links are marked noindex
+- **SEO ready:** meta tags, Open Graph, structured data (WebApplication), sitemap and robots.txt. Personal wish links are marked noindex
 
 ## Built with
 
