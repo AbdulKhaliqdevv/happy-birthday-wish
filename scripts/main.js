@@ -439,7 +439,7 @@ async function startSavedWish(slug) {
     if (!res.ok) throw new Error("not found");
     const w = await res.json();
     const p = new URLSearchParams();
-    ["to", "from", "age", "theme", "msg"].forEach((k) => w[k] != null && p.set(k, String(w[k])));
+    ["to", "from", "age", "theme", "msg"].forEach((k) => w[k] !== undefined && w[k] !== null && p.set(k, String(w[k])));
     if (!clean(p.get("to"), LIMITS.name)) throw new Error("no name");
     startWishMode(p);
   } catch {
