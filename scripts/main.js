@@ -432,7 +432,7 @@ function startCreateMode() {
 }
 
 /* ---------------- Boot ---------------- */
-/* Saved wishes: https://site/w/zain loads /wishes/zain.json (to, from, age, theme, msg) and shows it like a long link would. */
+/* Saved wishes: https://site/w/<name> loads /wishes/<name>.json (to, from, age, theme, msg) and shows it like a long link would. */
 async function startSavedWish(slug) {
   try {
     const res = await fetch(`/wishes/${slug}.json`, { cache: "no-cache" });
