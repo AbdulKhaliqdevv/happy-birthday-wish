@@ -33,6 +33,38 @@ const DEFAULT_WISHES = [
 const clean = (v, max) => (v || "").replace(/\s+/g, " ").trim().slice(0, max);
 const cleanMsg = (v) => (v || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, LIMITS.msg);
 
+/* Short link: the whole wish is squeezed into one ?c= value (deflate + base64url), nothing is stored on a server.
+   Fields are joined with a control character that cannot be typed into the form: to, from, age, theme number, message. */
+const SEP = "\u0001";
+const THEME_IDS = ["aurora", "sunset", "ocean", "garden", "rose", "gold"];
+const canZip = typeof CompressionStream === "function" && typeof DecompressionStream === "function";
+async function pipeBytes(bytes, stream) {
+  const out = new Blob([bytes]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+const toB64url = (bytes) => {
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const fromB64url = (txt) => Uint8Array.from(atob(txt.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function packWish(w) {
+  const text = [w.to, w.from, w.age, Math.max(0, THEME_IDS.indexOf(w.theme)), w.msg].join(SEP);
+  const bytes = new TextEncoder().encode(text);
+  return toB64url(await pipeBytes(bytes, new CompressionStream("deflate-raw")));
+}
+async function unpackWish(code) {
+  const bytes = await pipeBytes(fromB64url(code), new DecompressionStream("deflate-raw"));
+  const [to, from, age, theme, msg] = new TextDecoder().decode(bytes).split(SEP);
+  const p = new URLSearchParams();
+  p.set("to", to || "");
+  if (from) p.set("from", from);
+  if (age) p.set("age", age);
+  if (msg) p.set("msg", msg);
+  p.set("theme", THEME_IDS[Number(theme)] || "aurora");
+  return p;
+}
+
 function setTheme(theme) {
   const t = THEMES.includes(theme) ? theme : "aurora";
   document.body.className = "theme-" + t;
@@ -372,24 +404,35 @@ function startCreateMode() {
     r.addEventListener("change", () => { setTheme(r.value); makeBalloons(8); })
   );
 
-  function buildLink() {
+  async function buildLink() {
     const fd = new FormData(form);
     const url = new URL(location.href);
     url.pathname = "/"; // always the home page, even when this form is shown on a /w/... page
     url.search = "";
     url.hash = "";
-    url.searchParams.set("to", clean(fd.get("to"), LIMITS.name));
-    const from = clean(fd.get("from"), LIMITS.name);
-    const msg = cleanMsg(fd.get("msg"));
-    const age = cleanAge(fd.get("age"));
-    if (from) url.searchParams.set("from", from);
-    if (age) url.searchParams.set("age", age);
-    if (msg) url.searchParams.set("msg", msg);
-    url.searchParams.set("theme", fd.get("theme"));
+    const wish = {
+      to: clean(fd.get("to"), LIMITS.name),
+      from: clean(fd.get("from"), LIMITS.name),
+      age: cleanAge(fd.get("age")) || "",
+      theme: fd.get("theme"),
+      msg: cleanMsg(fd.get("msg")),
+    };
+    // Only the names go in the link. A theme or age adds a few characters. A message of your own is packed (?c=).
+    if (wish.msg && canZip) {
+      try {
+        url.searchParams.set("c", await packWish(wish));
+        return url.toString();
+      } catch { /* fall back to the plain link below */ }
+    }
+    url.searchParams.set("to", wish.to);
+    if (wish.from) url.searchParams.set("from", wish.from);
+    if (wish.age) url.searchParams.set("age", wish.age);
+    if (wish.theme && wish.theme !== "aurora") url.searchParams.set("theme", wish.theme);
+    if (wish.msg) url.searchParams.set("msg", wish.msg);
     return url.toString();
   }
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameEl = $("#f-to");
     const err = $("#f-to-err");
@@ -399,7 +442,7 @@ function startCreateMode() {
       return;
     }
     err.hidden = true;
-    const link = buildLink();
+    const link = await buildLink();
     const to = clean(nameEl.value, LIMITS.name);
     const from = clean($("#f-from").value, LIMITS.name);
     linkBox.value = link;
@@ -448,9 +491,22 @@ async function startSavedWish(slug) {
   }
 }
 
+async function startPackedWish(code) {
+  try {
+    if (!canZip || code.length > 1500) throw new Error("cannot open");
+    const p = await unpackWish(code);
+    if (!clean(p.get("to"), LIMITS.name)) throw new Error("no name");
+    startWishMode(p);
+  } catch {
+    startCreateMode();
+    $("#wish-missing").hidden = false;
+  }
+}
+
 const params = new URLSearchParams(location.search);
 const savedSlug = (location.pathname.match(/^\/w\/([a-z0-9-]{1,40})\/?$/i) || [])[1];
 if (savedSlug) startSavedWish(savedSlug.toLowerCase());
+else if (params.get("c")) startPackedWish(params.get("c"));
 else if (clean(params.get("to"), LIMITS.name)) startWishMode(params);
 else startCreateMode();
 $("#year").textContent = new Date().getFullYear();
